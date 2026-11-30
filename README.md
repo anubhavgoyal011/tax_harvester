@@ -44,7 +44,7 @@ Requires Python 3.11+. No runtime dependencies.
 ```bash
 git clone https://github.com/anubhavgoyal011/tax_harvester.git
 cd tax_harvester
-pip install -e .            # or: pip install -e ".[cas]" to read CAS PDFs directly
+pip install -e .            # or: pip install -e ".[cas]" to read CAS PDFs directly (casparser 0.9.1)
 ```
 
 ## Quick start

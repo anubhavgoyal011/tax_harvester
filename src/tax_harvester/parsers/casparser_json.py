@@ -28,18 +28,29 @@ def parse_file(path: Path, pan: str) -> ParseResult:
 
 
 def parse_pdf(path: Path, pan: str, password: str | None) -> ParseResult:
+    from ..compat import ensure_rapidfuzz
+
+    ensure_rapidfuzz()  # No-op on desktop; needed in the browser.
     try:
         import casparser  # type: ignore[import-not-found]
     except ImportError as e:
         raise RuntimeError(
-            "Reading CAS PDFs needs `pip install casparser`, or convert first: "
+            "Reading CAS PDFs needs `pip install 'casparser==0.9.1'`, or convert first: "
             "casparser CAS.pdf -p <password> -o cas.json"
         ) from e
     if not password:
         raise ValueError(f"{path}: CAS PDFs are password protected; pass the password.")
-    data = casparser.read_cas_pdf(str(path), password, output="dict")
+    try:
+        data = casparser.read_cas_pdf(str(path), password, output="dict", force_pdfminer=True)
+    except TypeError:  # Versions without force_pdfminer.
+        data = casparser.read_cas_pdf(str(path), password, output="dict")
     if hasattr(data, "model_dump"):
         data = data.model_dump(mode="json")
+    if "folios" not in data:
+        raise ValueError(
+            f"{path}: this looks like an NSDL/CDSL depository CAS, which has holdings but no "
+            "transaction history. Download the detailed CAMS/KFintech CAS instead."
+        )
     return parse_cas(data, pan, source=path.name)
 
 

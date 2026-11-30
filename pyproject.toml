@@ -12,7 +12,7 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
-cas = ["casparser>=0.7"]
+cas = ["casparser==0.9.1"]
 
 [project.scripts]
 tax-harvester = "tax_harvester.cli:main"
