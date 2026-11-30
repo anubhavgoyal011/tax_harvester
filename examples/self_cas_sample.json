@@ -1,0 +1,722 @@
+{
+  "statement_period": {
+    "from": "01-Jan-2024",
+    "to": "30-Nov-2026"
+  },
+  "file_type": "CAMS",
+  "cas_type": "DETAILED",
+  "investor_info": {
+    "name": "SAMPLE INVESTOR",
+    "email": "sample@example.com"
+  },
+  "folios": [
+    {
+      "folio": "12345678/90",
+      "amc": "PPFAS Mutual Fund",
+      "PAN": "ABCDE1234F",
+      "KYC": "OK",
+      "schemes": [
+        {
+          "scheme": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+          "isin": "INF879O01027",
+          "amfi": "122639",
+          "type": "EQUITY",
+          "open": 0,
+          "close": 2848.817,
+          "valuation": {
+            "date": "2026-11-28",
+            "nav": 92.0,
+            "value": 262091.16
+          },
+          "transactions": [
+            {
+              "date": "2024-12-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 133.333,
+              "nav": 75,
+              "balance": 133.333,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2024-12-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-01-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 129.87,
+              "nav": 77,
+              "balance": 263.203,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-01-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-02-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 135.135,
+              "nav": 74,
+              "balance": 398.338,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-02-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-03-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 138.889,
+              "nav": 72,
+              "balance": 537.227,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-03-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-04-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 131.579,
+              "nav": 76,
+              "balance": 668.806,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-04-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-05-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 128.205,
+              "nav": 78,
+              "balance": 797.011,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-05-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-06-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 125.0,
+              "nav": 80,
+              "balance": 922.011,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-06-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-07-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 121.951,
+              "nav": 82,
+              "balance": 1043.962,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-07-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-08-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 123.457,
+              "nav": 81,
+              "balance": 1167.419,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-08-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-09-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 120.482,
+              "nav": 83,
+              "balance": 1287.901,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-09-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-10-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 117.647,
+              "nav": 85,
+              "balance": 1405.548,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-10-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-11-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 116.279,
+              "nav": 86,
+              "balance": 1521.827,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-11-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2025-12-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 113.636,
+              "nav": 88,
+              "balance": 1635.463,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2025-12-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-01-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 111.111,
+              "nav": 90,
+              "balance": 1746.574,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-01-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-02-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 114.943,
+              "nav": 87,
+              "balance": 1861.517,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-02-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-03-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 119.048,
+              "nav": 84,
+              "balance": 1980.565,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-03-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-04-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 116.279,
+              "nav": 86,
+              "balance": 2096.844,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-04-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-05-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 112.36,
+              "nav": 89,
+              "balance": 2209.204,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-05-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-06-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 109.89,
+              "nav": 91,
+              "balance": 2319.094,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-06-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-07-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 107.527,
+              "nav": 93,
+              "balance": 2426.621,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-07-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-08-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 106.383,
+              "nav": 94,
+              "balance": 2533.004,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-08-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-09-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 105.263,
+              "nav": 95,
+              "balance": 2638.267,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-09-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-10-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 104.167,
+              "nav": 96,
+              "balance": 2742.434,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-10-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-11-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 10000,
+              "units": 106.383,
+              "nav": 94,
+              "balance": 2848.817,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-11-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.5,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folio": "55555555",
+      "amc": "Quant Mutual Fund",
+      "PAN": "ABCDE1234F",
+      "KYC": "OK",
+      "schemes": [
+        {
+          "scheme": "Quant Small Cap Fund - Direct Plan - Growth",
+          "isin": "INF966L01689",
+          "amfi": "120828",
+          "type": "EQUITY",
+          "open": 0,
+          "close": 244.485,
+          "valuation": {
+            "date": "2026-11-28",
+            "nav": 190.0,
+            "value": 46452.15
+          },
+          "transactions": [
+            {
+              "date": "2026-01-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 19.231,
+              "nav": 260,
+              "balance": 19.231,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-01-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-02-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 20.0,
+              "nav": 250,
+              "balance": 39.231,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-02-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-03-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 20.833,
+              "nav": 240,
+              "balance": 60.064,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-03-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-04-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 21.277,
+              "nav": 235,
+              "balance": 81.341,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-04-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-05-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 21.739,
+              "nav": 230,
+              "balance": 103.08,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-05-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-06-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 22.222,
+              "nav": 225,
+              "balance": 125.302,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-06-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-07-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 22.727,
+              "nav": 220,
+              "balance": 148.029,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-07-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-08-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 23.256,
+              "nav": 215,
+              "balance": 171.285,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-08-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-09-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 23.81,
+              "nav": 210,
+              "balance": 195.095,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-09-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-10-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 24.39,
+              "nav": 205,
+              "balance": 219.485,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-10-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            },
+            {
+              "date": "2026-11-05",
+              "description": "Systematic Investment Purchase",
+              "amount": 5000,
+              "units": 25.0,
+              "nav": 200,
+              "balance": 244.485,
+              "type": "PURCHASE_SIP"
+            },
+            {
+              "date": "2026-11-05",
+              "description": "*** Stamp Duty ***",
+              "amount": 0.25,
+              "units": null,
+              "nav": null,
+              "balance": null,
+              "type": "STAMP_DUTY_TAX"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folio": "999",
+      "amc": "HDFC Mutual Fund",
+      "PAN": "ABCDE1234F",
+      "KYC": "OK",
+      "schemes": [
+        {
+          "scheme": "HDFC Liquid Fund - Direct Plan - Growth",
+          "isin": "INF179KB1HP9",
+          "amfi": "119091",
+          "type": "DEBT",
+          "open": 0,
+          "close": 10,
+          "valuation": {
+            "date": "2026-11-28",
+            "nav": 5100.0,
+            "value": 51000
+          },
+          "transactions": [
+            {
+              "date": "2025-04-10",
+              "description": "Purchase",
+              "amount": 48000,
+              "units": 10,
+              "nav": 4800,
+              "balance": 10,
+              "type": "PURCHASE"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

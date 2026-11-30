@@ -1,0 +1,112 @@
+"""CAMS / KFintech Consolidated Account Statement (CAS) via `casparser`.
+
+The CAS PDF is password protected. Either:
+  * convert it once:  `pip install casparser && casparser CAS.pdf -p <password> -o cas.json`
+    and pass the .json, or
+  * pass the .pdf directly with `pip install casparser` available.
+
+Each SIP instalment in the CAS becomes its own lot, which is what the SIP
+lot-aging engine needs.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from ..models import UNIT_EPS, AssetType, Instrument, Side, Transaction
+from . import ParseResult, parse_date, parse_number
+
+_IGNORED_TYPES = {"STAMP_DUTY_TAX", "TDS_TAX", "STT_TAX", "MISC", "DIVIDEND_PAYOUT"}
+
+
+def parse_file(path: Path, pan: str) -> ParseResult:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return parse_cas(data, pan, source=path.name)
+
+
+def parse_pdf(path: Path, pan: str, password: str | None) -> ParseResult:
+    try:
+        import casparser  # type: ignore[import-not-found]
+    except ImportError as e:
+        raise RuntimeError(
+            "Reading CAS PDFs needs `pip install casparser`, or convert first: "
+            "casparser CAS.pdf -p <password> -o cas.json"
+        ) from e
+    if not password:
+        raise ValueError(f"{path}: CAS PDFs are password protected; pass the password.")
+    data = casparser.read_cas_pdf(str(path), password, output="dict")
+    if hasattr(data, "model_dump"):
+        data = data.model_dump(mode="json")
+    return parse_cas(data, pan, source=path.name)
+
+
+def _scheme_id(scheme: dict[str, Any]) -> str:
+    for key in ("isin", "amfi", "rta_code"):
+        if scheme.get(key):
+            return str(scheme[key]).upper()
+    return str(scheme.get("scheme", "UNKNOWN")).strip().upper()
+
+
+def _asset_type(scheme: dict[str, Any]) -> AssetType:
+    return AssetType.EQUITY_MF if str(scheme.get("type", "")).upper() == "EQUITY" else AssetType.OTHER
+
+
+def parse_cas(data: dict[str, Any], pan: str, source: str = "cas") -> ParseResult:
+    result = ParseResult()
+    for folio in data.get("folios", []):
+        folio_pan = str(folio.get("PAN") or folio.get("pan") or "").upper()
+        if folio_pan:
+            result.pans_seen.add(folio_pan)
+            if folio_pan != pan.upper():
+                result.warnings.append(
+                    f"{source}: folio {folio.get('folio')} belongs to PAN {folio_pan[:3]}..., "
+                    "not this member. Check which member this file is attached to."
+                )
+        for scheme in folio.get("schemes", []):
+            inst_id = _scheme_id(scheme)
+            name = str(scheme.get("scheme", inst_id)).strip()
+            asset = _asset_type(scheme)
+            if asset == AssetType.OTHER:
+                result.warnings.append(
+                    f"{source}: '{name}' is type {scheme.get('type')!r}; excluded. Override with "
+                    "asset_type='equity_mf' in [[instruments]] if it is equity-oriented."
+                )
+            result.instruments.setdefault(inst_id, Instrument.with_defaults(inst_id, name, asset))
+            valuation = scheme.get("valuation") or {}
+            nav = parse_number(valuation.get("nav"))
+            if nav:
+                result.prices[inst_id] = nav
+            emitted: list[Transaction] = []
+            for t in scheme.get("transactions", []):
+                ttype = str(t.get("type", "")).upper()
+                units = parse_number(t.get("units"))
+                if ttype in _IGNORED_TYPES or units is None or abs(units) <= UNIT_EPS:
+                    continue
+                try:
+                    d = parse_date(str(t["date"]))
+                except (KeyError, ValueError) as e:
+                    result.warnings.append(f"{source}: {name}: bad date ({e}); row skipped.")
+                    continue
+                nav_t = parse_number(t.get("nav"))
+                amount = parse_number(t.get("amount"))
+                price = nav_t if nav_t else (abs(amount) / abs(units) if amount else None)
+                if ttype == "REVERSAL" and units < 0:
+                    # Cancels a bounced purchase: drop the matching BUY instead of booking a sale.
+                    for i in range(len(emitted) - 1, -1, -1):
+                        e = emitted[i]
+                        if e.side == Side.BUY and abs(e.units - abs(units)) <= 1e-3:
+                            emitted.pop(i)
+                            break
+                    else:
+                        result.warnings.append(f"{source}: {name}: unmatched reversal on {d}; ignored.")
+                    continue
+                if price is None:
+                    result.warnings.append(f"{source}: {name}: no NAV on {d}; row skipped.")
+                    continue
+                side = Side.BUY if units > 0 else Side.SELL
+                emitted.append(Transaction(pan, inst_id, d, side, abs(units), price, source))
+            result.transactions.extend(emitted)
+    return result

@@ -1,0 +1,4 @@
+date,instrument_id,name,asset_type,side,units,price
+2021-07-01,INE154A01025,ITC,stock,BUY,2000,210
+2026-06-15,INE154A01025,ITC,stock,SELL,2000,290
+2024-11-01,INE758T01015,Eternal (Zomato),stock,BUY,1000,280

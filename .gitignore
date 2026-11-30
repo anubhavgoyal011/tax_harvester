@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+tax_harvest_output/
+out/
+
+# Never commit real statements or personal data.
+private/
+*.pdf
+!docs/**/*.pdf
+cas*.json

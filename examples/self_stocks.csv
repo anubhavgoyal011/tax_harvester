@@ -1,0 +1,5 @@
+date,instrument_id,name,asset_type,side,units,price
+2026-01-12,INE009A01021,Infosys,stock,BUY,200,1500
+2026-08-14,INE009A01021,Infosys,stock,SELL,200,1900
+2026-03-02,INE155A01022,Tata Motors,stock,BUY,300,1000
+2022-06-10,INE040A01034,HDFC Bank,stock,BUY,100,1400
