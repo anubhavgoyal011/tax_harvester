@@ -174,17 +174,17 @@ async function boot() {
 async function ensureCasparser() {
   if (casparserReady) return;
   setBusy(true, "Loading CAS PDF reader (~10 MB, first time only)…");
-  // casparser >= 1.0 needs pypdfium2 (no WebAssembly build); 0.9.1 uses pure-Python pdfminer.
-  // casparser-isin needs rapidfuzz (also native), so it's installed without deps and
-  // tax_harvester.compat provides a pure-Python stand-in.
+  // Compiled dependencies come from Pyodide's package set. casparser 0.9.1 (pure-Python
+  // pdfminer path) and its pure deps are pre-bundled in pdf_reader.zip at build time;
+  // tax_harvester.compat stands in for rapidfuzz, which has no WebAssembly build.
   await pyodide.loadPackage([
-    "micropip", "sqlite3", "cryptography", "pydantic", "python-dateutil",
+    "sqlite3", "cryptography", "pydantic", "python-dateutil",
     "packaging", "click", "rich", "charset-normalizer",
   ]);
-  const micropip = pyodide.pyimport("micropip");
-  await micropip.install.callKwargs(["casparser==0.9.1", "casparser-isin==2026.6.9"], { deps: false });
-  await micropip.install(["pdfminer.six", "colorama"]);
-  pyodide.runPython("from tax_harvester.compat import ensure_rapidfuzz; ensure_rapidfuzz(); import casparser");
+  const resp = await fetch("pdf_reader.zip");
+  if (!resp.ok) throw new Error(`could not download the PDF reader (${resp.status})`);
+  pyodide.unpackArchive(await resp.arrayBuffer(), "zip", { extractDir: "/lib" });
+  pyodide.runPython("import importlib; importlib.invalidate_caches()\nfrom tax_harvester.compat import ensure_rapidfuzz; ensure_rapidfuzz(); import casparser");
   casparserReady = true;
 }
 

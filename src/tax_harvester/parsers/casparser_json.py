@@ -41,9 +41,17 @@ def parse_pdf(path: Path, pan: str, password: str | None) -> ParseResult:
     if not password:
         raise ValueError(f"{path}: CAS PDFs are password protected; pass the password.")
     try:
-        data = casparser.read_cas_pdf(str(path), password, output="dict", force_pdfminer=True)
-    except TypeError:  # Versions without force_pdfminer.
-        data = casparser.read_cas_pdf(str(path), password, output="dict")
+        try:
+            data = casparser.read_cas_pdf(str(path), password, output="dict", force_pdfminer=True)
+        except TypeError:  # Versions without force_pdfminer.
+            data = casparser.read_cas_pdf(str(path), password, output="dict")
+    except Exception as e:
+        if "password" in type(e).__name__.lower() or "password" in str(e).lower():
+            raise ValueError(f"{path.name}: incorrect CAS password.") from e
+        raise ValueError(
+            f"{path.name}: couldn't read this as a detailed CAMS/KFintech CAS "
+            f"({type(e).__name__}). Check it's the detailed statement, not a summary or a broker PDF."
+        ) from e
     if hasattr(data, "model_dump"):
         data = data.model_dump(mode="json")
     if "folios" not in data:
