@@ -157,7 +157,7 @@ async function boot() {
   const status = $("#engine-status");
   try {
     pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX });
-    const resp = await fetch("tax_harvester.zip", { cache: "no-cache" });
+    const resp = await fetch("tax_harvester.zip");
     if (!resp.ok) throw new Error(`could not load engine (${resp.status})`);
     pyodide.unpackArchive(await resp.arrayBuffer(), "zip", { extractDir: "/lib" });
     pyodide.runPython("import sys; sys.path.insert(0, '/lib'); from tax_harvester import web");

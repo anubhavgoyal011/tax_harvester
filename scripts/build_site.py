@@ -75,8 +75,31 @@ def main() -> None:
     shutil.copytree(ROOT / "examples", OUT / "examples")
     if not args.offline:
         build_pdf_reader(OUT / "pdf_reader.zip")
+    _cache_bust(OUT)
     (OUT / ".nojekyll").write_text("")
     print(f"Built {OUT}")
+
+
+def _cache_bust(site: Path) -> None:
+    """Appends ?v=<content hash> to asset URLs so browsers never run a stale build.
+
+    GitHub Pages serves files with a 10-minute cache, which otherwise keeps old
+    app.js / engine zips alive after a deploy.
+    """
+    def digest(name: str) -> str:
+        p = site / name
+        return hashlib.sha256(p.read_bytes()).hexdigest()[:10] if p.exists() else "0"
+
+    app = site / "app.js"
+    js = app.read_text(encoding="utf-8")
+    for name in ("tax_harvester.zip", "pdf_reader.zip"):
+        js = js.replace(f'"{name}"', f'"{name}?v={digest(name)}"')
+    app.write_text(js, encoding="utf-8")
+    html = site / "index.html"
+    text = html.read_text(encoding="utf-8")
+    for name in ("app.js", "styles.css"):
+        text = text.replace(f'"{name}"', f'"{name}?v={digest(name)}"')
+    html.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
