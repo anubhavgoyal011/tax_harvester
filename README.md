@@ -23,7 +23,21 @@ loss-making SIP instalments from last month; selling them means first selling ev
 instalment of that fund. The optimiser models this exactly. When reaching a loss lot would
 realise more gains than it saves, it skips that lot.
 
-## Install
+## Web app (no install)
+
+**https://anubhavgoyal011.github.io/tax_harvester/** runs the same Python engine in your
+browser via [Pyodide](https://pyodide.org). Your statements stay on your device; only the
+engine code is downloaded. Click **Try with sample family data** to see it work.
+
+Build and preview the site locally:
+
+```bash
+python scripts/build_site.py && python -m http.server -d _site 8000
+```
+
+The `pages` workflow deploys `main` to GitHub Pages (Settings → Pages → Source: **GitHub Actions**).
+
+## Install (command line)
 
 Requires Python 3.11+. No runtime dependencies.
 

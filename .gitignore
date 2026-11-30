@@ -13,3 +13,4 @@ private/
 *.pdf
 !docs/**/*.pdf
 cas*.json
+_site/

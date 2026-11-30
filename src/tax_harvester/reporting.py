@@ -136,7 +136,8 @@ def lot_rows(result: HouseholdResult) -> list[dict[str, object]]:
     return rows
 
 
-def _xirr_line(m: MemberResult, result: HouseholdResult) -> str | None:
+def member_xirr(m: MemberResult, result: HouseholdResult) -> tuple[float, float] | None:
+    """(XIRR on true cost, XIRR implied by the post-harvest broker view), if harvesting."""
     if not m.plan.actions:
         return None
     value = sum(
@@ -149,6 +150,14 @@ def _xirr_line(m: MemberResult, result: HouseholdResult) -> str | None:
     broker_r = xirr(broker_view_cashflows(m.plan, txns, value))
     if true_r is None or broker_r is None:
         return None
+    return true_r, broker_r
+
+
+def _xirr_line(m: MemberResult, result: HouseholdResult) -> str | None:
+    rates = member_xirr(m, result)
+    if rates is None:
+        return None
+    true_r, broker_r = rates
     return (
         f"- XIRR on true cost: **{true_r:.2%}**. What the post-harvest broker statement would imply: "
         f"{broker_r:.2%}. Use `true_cost_ledger.csv` to keep the real baseline."
