@@ -1,19 +1,15 @@
-import csv
+import json
 import tempfile
 import unittest
-from datetime import date
 from pathlib import Path
 
 from tests import EXAMPLES
 from tax_harvester.cli import main
-from tax_harvester.household import load_config, run_household
-from tax_harvester.ledger import holding_cost_views, xirr
 from tax_harvester.models import AssetType, Side
 from tax_harvester.parsers import load_file
 from tax_harvester.parsers.casparser_json import parse_cas
 from tax_harvester.parsers.zerodha import looks_like, parse_rows
 from tax_harvester.prices import parse_amfi_nav
-from tax_harvester.reporting import format_inr
 
 
 class ParserTest(unittest.TestCase):
@@ -75,45 +71,21 @@ class ParserTest(unittest.TestCase):
         self.assertAlmostEqual(navs["122639"], 92.1234)
 
 
-class LedgerAndReportTest(unittest.TestCase):
-    def test_xirr(self):
-        r = xirr([(date(2025, 1, 1), -100), (date(2026, 1, 1), 110)])
-        self.assertAlmostEqual(r, 0.10, places=4)
-        self.assertIsNone(xirr([(date(2025, 1, 1), -100)]))
-
-    def test_format_inr(self):
-        self.assertEqual(format_inr(12345678.9), "₹1,23,45,679")
-        self.assertEqual(format_inr(-1250), "-₹1,250")
-        self.assertEqual(format_inr(999), "₹999")
-
-    def test_example_household_end_to_end(self):
-        cfg = load_config(EXAMPLES / "household.toml")
-        result = run_household(cfg)
-        self_m, spouse = result.members
-        self.assertAlmostEqual(spouse.plan.tax_saved, 4550, places=0)
-        self.assertGreater(self_m.plan.tax_saved, 10_000)
-        self.assertGreater(self_m.plan.ltcg_reset, 0)
-        # Pools stay separate per PAN.
-        self.assertTrue(all(a.pan == "ABCDE1234F" for a in self_m.plan.actions))
-        views = holding_cost_views(spouse.plan, spouse.book)
-        self.assertAlmostEqual(views[0].true_avg_cost, 280)
-        self.assertAlmostEqual(views[0].broker_avg_cost, (125 * 280 + 875 * 240) / 1000)
-
-    def test_single_pan_mode(self):
-        cfg = load_config(EXAMPLES / "household.toml")
-        result = run_household(cfg, only_pan="PQRSX6789K")
-        self.assertEqual([m.profile.name for m in result.members], ["Spouse"])
-
-    def test_cli_writes_all_outputs(self):
+class CliTest(unittest.TestCase):
+    def test_payload_command(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(main(["run", "--config", str(EXAMPLES / "household.toml"), "--out", d]), 0)
-            out = Path(d)
-            for name in ("report.md", "checklist.csv", "sip_lot_aging.csv", "true_cost_ledger.csv", "true_cost_ledger.pdf"):
-                self.assertTrue((out / name).stat().st_size > 0, name)
-            self.assertTrue((out / "true_cost_ledger.pdf").read_bytes().startswith(b"%PDF-1.4"))
-            with open(out / "true_cost_ledger.csv") as f:
-                rows = list(csv.DictReader(f))
-            self.assertTrue(any(r["instrument"] == "Eternal (Zomato)" and r["original_price"] == "280.0" for r in rows))
+            out, names = Path(d) / "payload.json", Path(d) / "names.json"
+            rc = main([
+                "payload", "--member", "Self=ABCDE1234F",
+                "--file", f"Self={EXAMPLES / 'self_cas_sample.json'}",
+                "--as-of", "2027-02-09", "--execution-date", "2027-02-10",
+                "--out", str(out), "--names", str(names),
+            ])
+            self.assertEqual(rc, 0)
+            payload = json.loads(out.read_text())
+            self.assertNotIn("ABCDE1234F", out.read_text())
+            self.assertEqual(payload["pans"][0]["slot"], 1)
+            self.assertTrue(json.loads(names.read_text())["names"])
 
 
 if __name__ == "__main__":

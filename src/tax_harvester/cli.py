@@ -1,106 +1,66 @@
-"""Command-line interface.
+"""Command line: build the anonymous payload the TaxHarvest server plans from.
 
-    tax-harvester run --config household.toml --out out/            # family mode
-    tax-harvester run --config household.toml --pan ABCDE1234F      # one PAN only
-    tax-harvester run --file cas.json --pan ABCDE1234F --prices prices.csv
+    tax-harvester payload --member Self=ABCDE1234F --file Self=cas.json --file Self=tradebook.csv \
+        --member Spouse=PQRSX6789K --file Spouse=spouse.csv --out payload.json --names names.json
+
+`payload.json` is safe to send to the server (no PAN, names, ISINs or folios).
+`names.json` maps position ids back to instruments and stays on your machine.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
 from pathlib import Path
 
 from . import __version__
-from .household import HouseholdConfig, MemberInput, load_config, run_household
-from .models import MemberProfile
-from .prices import fetch_amfi_navs
-from .reporting import format_inr, write_outputs
-from .rules import TaxRules, default_harvest_cutoff
+from .payload import MemberFiles, build_payload
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="tax-harvester", description="Indian equity tax-harvesting planner.")
-    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    sub = p.add_subparsers(dest="command", required=True)
-
-    run = sub.add_parser("run", help="Build the harvest plan and reports.")
-    run.add_argument("--config", type=Path, help="Household TOML config (family mode).")
-    run.add_argument("--pan", help="Single mode: only this PAN (or the PAN for --file inputs).")
-    run.add_argument("--name", default="Self", help="Member name for --file inputs.")
-    run.add_argument("--file", type=Path, action="append", default=[], help="Input file (repeatable).")
-    run.add_argument("--pdf-password", help="Password for CAS PDF inputs.")
-    run.add_argument("--prices", type=Path, action="append", default=[], help="Prices CSV (repeatable).")
-    run.add_argument("--fetch-amfi", action="store_true", help="Download today's AMFI NAVs (network).")
-    run.add_argument("--as-of", type=date.fromisoformat, help="Valuation / trade date (YYYY-MM-DD).")
-    run.add_argument("--cutoff", type=date.fromisoformat, help="Last execution date (default 28-Mar).")
-    run.add_argument("--surcharge", type=float, help="Surcharge on 111A/112A (0, 0.10 or 0.15).")
-    run.add_argument("--carry-forward-stcl", type=float, default=0.0)
-    run.add_argument("--carry-forward-ltcl", type=float, default=0.0)
-    run.add_argument("--no-loss-harvest", action="store_true")
-    run.add_argument("--no-gain-harvest", action="store_true")
-    run.add_argument("--out", type=Path, default=Path("tax_harvest_output"))
-    return p
-
-
-def _config_from_args(args: argparse.Namespace) -> HouseholdConfig:
-    if args.config:
-        cfg = load_config(args.config)
-        if args.as_of:
-            cfg.as_of = args.as_of
-            cfg.cutoff = default_harvest_cutoff(args.as_of)
-    else:
-        if not args.file or not args.pan:
-            raise SystemExit("error: pass --config, or --file with --pan.")
-        as_of = args.as_of or date.today()
-        member = MemberProfile(
-            pan=args.pan,
-            name=args.name,
-            carry_forward_stcl=args.carry_forward_stcl,
-            carry_forward_ltcl=args.carry_forward_ltcl,
-        )
-        cfg = HouseholdConfig(
-            members=[MemberInput(member, list(args.file), args.pdf_password)],
-            as_of=as_of,
-            cutoff=default_harvest_cutoff(as_of),
-        )
-    cfg.price_files += list(args.prices)
-    if args.cutoff:
-        cfg.cutoff = args.cutoff
-    if args.surcharge is not None:
-        r = cfg.rules
-        cfg.rules = TaxRules(r.stcg_rate, r.ltcg_rate, r.cess, args.surcharge, r.ltcg_exemption, r.long_term_months)
-    if args.no_loss_harvest:
-        cfg.harvest_losses = False
-    if args.no_gain_harvest:
-        cfg.harvest_gains = False
-    return cfg
+def _pairs(values: list[str], what: str) -> list[tuple[str, str]]:
+    out = []
+    for v in values:
+        if "=" not in v:
+            raise SystemExit(f"--{what} expects LABEL=VALUE, got {v!r}")
+        k, _, val = v.partition("=")
+        out.append((k.strip(), val.strip()))
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _build_parser().parse_args(argv)
-    cfg = _config_from_args(args)
-    only_pan = args.pan if args.config else None
-    if args.fetch_amfi:
-        cfg.live_prices = fetch_amfi_navs()
-    result = run_household(cfg, only_pan=only_pan)
-    paths = write_outputs(result, args.out)
+    ap = argparse.ArgumentParser(prog="tax-harvester")
+    ap.add_argument("--version", action="version", version=__version__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("payload", help="build the anonymous payload")
+    p.add_argument("--member", action="append", required=True, help="LABEL=PAN (up to 3)")
+    p.add_argument("--file", action="append", default=[], help="LABEL=path (repeat)")
+    p.add_argument("--password", action="append", default=[], help="LABEL=CAS PDF password")
+    p.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    p.add_argument("--execution-date", type=date.fromisoformat, default=date.today())
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--names", type=Path, required=True)
+    a = ap.parse_args(argv)
 
-    print(f"Tax harvest plan as of {cfg.as_of} (execute by {cfg.cutoff})")
-    for m in result.members:
-        p = m.plan
-        print(
-            f"  {m.profile.name:<12} {m.profile.masked_pan}  tax {format_inr(p.baseline.tax)} -> "
-            f"{format_inr(p.final.tax)}  saved {format_inr(p.tax_saved)}  "
-            f"LTCG reset {format_inr(p.ltcg_reset)}  trades {len(p.actions)}"
-        )
-        for w in p.warnings:
-            print(f"    ! {w}", file=sys.stderr)
-    if len(result.members) > 1:
-        print(f"  Household tax saved: {format_inr(result.total_tax_saved)}")
-    for label, path in paths.items():
-        print(f"  {label:<11} {path}")
+    files: dict[str, list[Path]] = {}
+    for label, path in _pairs(a.file, "file"):
+        files.setdefault(label, []).append(Path(path))
+    passwords = dict(_pairs(a.password, "password"))
+    members = [
+        MemberFiles(label, pan.upper(), files.get(label, []), passwords.get(label))
+        for label, pan in _pairs(a.member, "member")
+    ]
+    res = build_payload(members, a.as_of, a.execution_date)
+    a.out.write_text(json.dumps(res.payload, indent=2), encoding="utf-8")
+    a.names.write_text(
+        json.dumps({"names": res.names, "needs_attention": res.needs_attention, "not_analysed": res.not_analysed}, indent=2),
+        encoding="utf-8",
+    )
+    s = res.summary
+    print(f"{s['positions']} positions, {s['lots']} lots for {s['people']} people -> {a.out}", file=sys.stderr)
+    for n in res.needs_attention:
+        print(f"  needs attention: {n['name']} ({n['reason']})", file=sys.stderr)
     return 0
 
 
