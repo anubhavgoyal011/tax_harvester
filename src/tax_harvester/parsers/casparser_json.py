@@ -28,6 +28,11 @@ def parse_file(path: Path, pan: str) -> ParseResult:
 
 
 def parse_pdf(path: Path, pan: str, password: str | None) -> ParseResult:
+    return parse_cas(read_pdf(path, password), pan, source=path.name)
+
+
+def read_pdf(path: Path, password: str | None) -> dict[str, Any]:
+    """Decrypts and reads a CAS PDF into casparser's dict form."""
     from ..compat import ensure_rapidfuzz
 
     ensure_rapidfuzz()  # No-op on desktop; needed in the browser.
@@ -59,7 +64,7 @@ def parse_pdf(path: Path, pan: str, password: str | None) -> ParseResult:
             f"{path}: this looks like an NSDL/CDSL depository CAS, which has holdings but no "
             "transaction history. Download the detailed CAMS/KFintech CAS instead."
         )
-    return parse_cas(data, pan, source=path.name)
+    return data
 
 
 def _scheme_id(scheme: dict[str, Any]) -> str:

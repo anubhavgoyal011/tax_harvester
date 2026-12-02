@@ -34,11 +34,29 @@ class WebTest(unittest.TestCase):
         self.assertEqual(reasons.get("INE758T01015"), "PRICE_MISSING")
 
     def test_errors_are_returned_not_raised(self):
-        out = json.loads(web.build_payload_json(json.dumps({"members": [{"label": "A", "pan": "", "files": []}]})))
-        self.assertFalse(out["ok"])
-        self.assertIn("PAN", out["error"])
         dup = {"members": [{"pan": "ABCDE1234F", "files": []}, {"pan": "ABCDE1234F", "files": []}]}
         self.assertIn("different PAN", json.loads(web.build_payload_json(json.dumps(dup)))["error"])
+        bad = json.loads(web.build_payload_json("{not json"))
+        self.assertFalse(bad["ok"])
+
+    def test_person_without_pan_gets_local_placeholder(self):
+        req = {"members": [{"label": "Spouse", "files": [str(EXAMPLES / "spouse_stocks.csv")]}], "execution_date": "2027-02-10", "as_of": "2027-02-09"}
+        out = json.loads(web.build_payload_json(json.dumps(req)))
+        self.assertTrue(out["ok"], out)
+        self.assertNotIn("PERSON1", json.dumps(out["payload"]))
+
+    def test_detect(self):
+        req = {
+            "files": [
+                {"id": "a", "path": str(EXAMPLES / "self_cas_sample.json")},
+                {"id": "b", "path": str(EXAMPLES / "self_stocks.csv")},
+                {"id": "c", "path": str(EXAMPLES / "prices.csv")},
+            ]
+        }
+        out = {f["id"]: f for f in json.loads(web.detect_json(json.dumps(req)))["files"]}
+        self.assertEqual((out["a"]["kind"], out["a"]["pans"], out["a"]["cas_type"]), ("CAS", ["ABCDE1234F"], "DETAILED"))
+        self.assertEqual(out["b"]["kind"], "GENERIC")
+        self.assertFalse(out["c"]["ok"])
 
 
 if __name__ == "__main__":

@@ -3,121 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tax Harvester: save tax on Indian stocks and mutual funds, privately</title>
-  <meta name="description" content="Tax-loss and Rs 1.25L LTCG gain harvesting planner for Indian equity and mutual funds. Runs entirely in your browser." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' __API_ORIGIN__; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types th" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="th-api" content="__API_BASE__" />
+  <title>TaxHarvest India: cut tax on stocks and mutual funds before 31 March</title>
+  <meta name="description" content="Tax-loss and ₹1.25L gain harvesting for Indian stocks and mutual funds. Your files are read on your device." />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 </head>
 <body>
-  <header class="hero">
-    <div class="wrap">
-      <div class="brand">🌾 Tax Harvester</div>
-      <h1>Save tax on your stocks &amp; mutual funds before 31 March</h1>
-      <p class="sub">
-        Loss harvesting, ₹1.25L LTCG gain harvesting, SIP exit-load checks and a family
-        checklist, all calculated <strong>in your browser</strong>. Your statements are never uploaded.
-      </p>
-      <div id="engine-status" class="pill loading">Loading calculation engine…</div>
-    </div>
-  </header>
+  <div id="app"></div>
 
-  <main class="wrap">
-    <section class="card">
-      <div class="card-head">
-        <h2><span class="step">1</span> Who's investing?</h2>
-        <div class="toggle" role="group" aria-label="Mode">
-          <button id="mode-single" class="active" type="button">Just me</button>
-          <button id="mode-family" type="button">Family (multi-PAN)</button>
-        </div>
-      </div>
-      <p class="hint">
-        Upload your <strong>CAMS / KFintech CAS</strong> (PDF + password, or casparser JSON), broker
-        <strong>tradebooks</strong> (Zerodha CSV or generic CSV), with full history. In family mode each PAN
-        keeps its own tax pool.
-      </p>
-      <div id="members"></div>
-      <button id="add-member" class="ghost hidden" type="button">+ Add family member</button>
-    </section>
+  <dialog id="drawer" class="drawer" aria-label="Why this?"></dialog>
 
-    <section class="card">
-      <h2><span class="step">2</span> Settings</h2>
-      <div class="grid4">
-        <label>Valuation date<input id="as-of" type="date" /></label>
-        <label>Execute by<input id="cutoff" type="date" /></label>
-        <label>Surcharge
-          <select id="surcharge">
-            <option value="0">None (income ≤ ₹50L)</option>
-            <option value="0.10">10% (₹50L–1Cr)</option>
-            <option value="0.15">15% (above ₹1Cr)</option>
-          </select>
-        </label>
-        <label>Prices CSV <span class="muted">(stocks)</span><input id="price-files" type="file" accept=".csv" multiple /></label>
-      </div>
-      <div class="row">
-        <label class="check"><input id="harvest-losses" type="checkbox" checked /> Loss harvesting</label>
-        <label class="check"><input id="harvest-gains" type="checkbox" checked /> ₹1.25L gain harvesting</label>
-      </div>
-      <div id="missing-prices" class="hidden"></div>
-      <div class="actions">
-        <button id="run" class="primary" type="button" disabled>Find my tax savings</button>
-        <button id="sample" class="ghost" type="button" disabled>Try with sample family data</button>
-      </div>
-      <div id="error" class="error hidden" role="alert"></div>
-    </section>
+  <dialog id="privacy" class="modal" aria-labelledby="privacy-title">
+    <h3 id="privacy-title">How we protect your data</h3>
+    <ul>
+      <li>Your statements are opened and read <strong>on this device</strong>, inside your browser. They are never uploaded.</li>
+      <li>To plan, we send only anonymous numbers: random ids like "p7", buy dates, units, costs and prices. No PAN, names, fund names, ISINs or folio numbers.</li>
+      <li>The server works out the plan and keeps nothing. Fund names are added back on your device.</li>
+    </ul>
+    <form method="dialog"><button class="primary" type="submit">Got it</button></form>
+  </dialog>
 
-    <section id="results" class="hidden"></section>
-
-    <section class="card faq">
-      <h2>How it works</h2>
-      <ul>
-        <li><strong>Loss harvesting:</strong> offsets realised STCG (20.8% incl. cess) and LTCG (13%) with unrealised losses, using India's set-off rules. It never wastes losses against LTCG already covered by the ₹1.25L exemption.</li>
-        <li><strong>Gain harvesting:</strong> sells and rebuys long-term, exit-load-free units to use the year's ₹1.25L tax-free LTCG, so future tax drops.</li>
-        <li><strong>FIFO aware:</strong> funds and demat accounts always sell the oldest units first. The plan accounts for gains on older lots you must sell to reach a loss.</li>
-        <li><strong>SIP lot aging:</strong> flags each instalment as Safe, Trap (exit load > tax saved), Wait (turns long-term before 28 Mar) or Harvest-before-LT.</li>
-        <li><strong>Privacy:</strong> the Python engine runs in your browser via WebAssembly (Pyodide). Your files stay on your device; only the engine code is downloaded.</li>
-      </ul>
-      <p class="muted small">Estimates only, not tax advice. Covers listed equity shares and equity-oriented funds (Sections 111A/112A). Verify with your CA before trading.
-        <a href="https://github.com/anubhavgoyal011/tax_harvester" target="_blank" rel="noopener">Source on GitHub</a>.</p>
-    </section>
-  </main>
-
-  <template id="member-template">
-    <div class="member">
-      <div class="member-head">
-        <strong class="member-title"></strong>
-        <button class="link remove" type="button">Remove</button>
-      </div>
-      <div class="grid4">
-        <label>Name<input class="m-name" type="text" placeholder="Self" /></label>
-        <label>PAN<input class="m-pan" type="text" maxlength="10" placeholder="ABCDE1234F" autocomplete="off" /></label>
-        <label>Relation
-          <select class="m-relation">
-            <option value="self">Self</option>
-            <option value="spouse">Spouse</option>
-            <option value="huf">HUF</option>
-            <option value="parent">Parent</option>
-            <option value="child">Child (adult)</option>
-          </select>
-        </label>
-        <label>CAS PDF password<input class="m-pass" type="password" autocomplete="off" placeholder="Usually PAN or email" /></label>
-      </div>
-      <label class="drop">
-        <input class="m-files" type="file" accept=".pdf,.json,.csv" multiple />
-        <span>📄 Drop or choose statements (.pdf, .json, .csv)</span>
-      </label>
-      <ul class="file-list"></ul>
-      <details>
-        <summary>Carried-forward losses &amp; gains booked elsewhere</summary>
-        <div class="grid4">
-          <label>Carried-fwd STCL<input class="m-cfst" type="number" min="0" step="1" placeholder="0" /></label>
-          <label>Carried-fwd LTCL<input class="m-cflt" type="number" min="0" step="1" placeholder="0" /></label>
-          <label>Other STCG this FY<input class="m-adjst" type="number" step="1" placeholder="0" /></label>
-          <label>Other LTCG this FY<input class="m-adjlt" type="number" step="1" placeholder="0" /></label>
-        </div>
-      </details>
-    </div>
-  </template>
-
+  <noscript>TaxHarvest needs JavaScript to read your files on your device.</noscript>
   <script src="app.js"></script>
 </body>
 </html>

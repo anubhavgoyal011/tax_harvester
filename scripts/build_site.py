@@ -15,7 +15,9 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import shutil
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -75,6 +77,7 @@ def main() -> None:
     shutil.copytree(ROOT / "examples", OUT / "examples")
     if not args.offline:
         build_pdf_reader(OUT / "pdf_reader.zip")
+    _configure_api(OUT)
     _cache_bust(OUT)
     (OUT / ".nojekyll").write_text("")
     print(f"Built {OUT}")
@@ -84,21 +87,40 @@ def _cache_bust(site: Path) -> None:
     """Appends ?v=<content hash> to asset URLs so browsers never run a stale build.
 
     GitHub Pages serves files with a 10-minute cache, which otherwise keeps old
-    app.js / engine zips alive after a deploy.
+    scripts / engine zips alive after a deploy. Order matters: worker.js embeds the
+    zip hashes, app.js embeds the worker hash, index.html embeds app.js.
     """
     def digest(name: str) -> str:
         p = site / name
         return hashlib.sha256(p.read_bytes()).hexdigest()[:10] if p.exists() else "0"
 
-    app = site / "app.js"
-    js = app.read_text(encoding="utf-8")
-    for name in ("tax_harvester.zip", "pdf_reader.zip"):
-        js = js.replace(f'"{name}"', f'"{name}?v={digest(name)}"')
-    app.write_text(js, encoding="utf-8")
+    def stamp(file: str, names: tuple[str, ...]) -> None:
+        path = site / file
+        text = path.read_text(encoding="utf-8")
+        for name in names:
+            text = text.replace(f'"{name}"', f'"{name}?v={digest(name)}"')
+        path.write_text(text, encoding="utf-8")
+
+    stamp("worker.js", ("tax_harvester.zip", "pdf_reader.zip"))
+    stamp("app.js", ("worker.js",))
+    stamp("index.html", ("app.js", "styles.css"))
+
+
+def _configure_api(site: Path) -> None:
+    """Points the app at the API (TH_API_BASE, e.g. https://api.example.com).
+
+    Empty means same origin (the dev server serves the site and the API together).
+    The origin is also added to the CSP connect-src allow-list.
+    """
+    base = os.environ.get("TH_API_BASE", "").rstrip("/")
+    origin = ""
+    if base:
+        u = urllib.parse.urlsplit(base)
+        if u.scheme not in ("https", "http") or not u.netloc:
+            raise SystemExit(f"TH_API_BASE must be an absolute URL, got {base!r}")
+        origin = f"{u.scheme}://{u.netloc}"
     html = site / "index.html"
-    text = html.read_text(encoding="utf-8")
-    for name in ("app.js", "styles.css"):
-        text = text.replace(f'"{name}"', f'"{name}?v={digest(name)}"')
+    text = html.read_text(encoding="utf-8").replace("__API_ORIGIN__", origin).replace("__API_BASE__", base)
     html.write_text(text, encoding="utf-8")
 
 

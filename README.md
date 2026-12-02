@@ -31,6 +31,19 @@ tax-harvester payload --member Self=ABCDE1234F --file Self=cas.pdf --password Se
 | Zerodha Console tradebook | Equity and Coin MF tradebook CSVs for your **full** history |
 | Any broker | Generic CSV: `date, instrument_id, name, asset_type, side, units, price` |
 
+## Web app (branch `mvp`)
+
+`web/` is a 5-step app (Get files → Upload → Questions → Check → Result → Plan).
+Pyodide runs the Python readers in a Web Worker (`web/worker.js`); `web/app.js` sends only
+the anonymous payload to the TaxHarvest API, then labels the plan locally and builds the
+checklist, `.ics` reminders and CSVs on the device. Strict CSP with Trusted Types; no
+`innerHTML`.
+
+```bash
+python scripts/build_site.py                       # TH_API_BASE=https://api... for a remote API
+# Dev: the private server can serve _site on the same origin (TH_STATIC_DIR=../tax_harvester/_site)
+```
+
 ## Development
 
 ```bash
