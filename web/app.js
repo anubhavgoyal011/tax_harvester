@@ -368,7 +368,7 @@ async function runCheck() {
 }
 
 async function runTeaser() {
-  setBusy("Finding your tax benefit…");
+  setBusy(apiAwake ? "Finding your tax benefit…" : "Waking up the server and finding your tax benefit (can take up to a minute the first time)…");
   try {
     state.teaser = await api("/v1/plans/teaser", state.build.payload);
     setBusy("");
@@ -1162,7 +1162,16 @@ function render() {
 }
 
 // ---------- boot ----------
+let apiAwake = false;
+function wakeApi() {
+  // Free hosting sleeps when idle; ping early so it's warm by the time we need it.
+  fetch(`${API}/v1/healthz`, { credentials: "same-origin" })
+    .then((r) => { apiAwake = r.ok; })
+    .catch(() => {});
+}
+
 render();
+wakeApi();
 ask("init")
   .then(() => { state.engine = "ready"; render(); })
   .catch((e) => { state.engine = "failed"; state.error = `File reader failed to load: ${e.message}`; render(); });

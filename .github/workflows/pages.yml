@@ -24,6 +24,9 @@ jobs:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -t .
       - run: python scripts/build_site.py
+        env:
+          # API the app talks to. Override with a repository variable if the host changes.
+          TH_API_BASE: ${{ vars.TH_API_BASE || 'https://taxharvest-api.onrender.com' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
