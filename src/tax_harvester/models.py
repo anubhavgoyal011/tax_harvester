@@ -33,6 +33,9 @@ class Instrument:
     exit_load_days: int = 0
     # Fair market value on 31-Jan-2018, for grandfathered lots.
     fmv_2018: float | None = None
+    # Mutual fund folio. FIFO runs per folio, and redemptions are placed per folio,
+    # so the same scheme in two folios is two instruments. Stays in the browser.
+    folio: str = ""
 
     @classmethod
     def with_defaults(cls, id: str, name: str, asset_type: AssetType) -> "Instrument":

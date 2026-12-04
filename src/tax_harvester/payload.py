@@ -53,6 +53,7 @@ class BuildResult:
     names: dict[str, dict[str, str]]
     needs_attention: list[dict[str, str]] = field(default_factory=list)
     not_analysed: list[dict[str, str]] = field(default_factory=list)
+    notices: list[dict[str, str]] = field(default_factory=list)  # informational, still planned
     summary: dict[str, Any] = field(default_factory=dict)
 
 
@@ -115,6 +116,7 @@ def build_payload(
     pans_out: list[dict[str, Any]] = []
     needs: list[dict[str, str]] = []
     not_analysed: list[dict[str, str]] = []
+    notices: list[dict[str, str]] = []
     counts = {"stock_trades": 0, "mf_transactions": 0, "people": len(members)}
 
     for slot, m in enumerate(members, start=1):
@@ -149,7 +151,7 @@ def build_payload(
         for inst_id, lots in sorted(book.open_lots.items()):
             inst = parsed.instruments.get(inst_id)
             name = inst.name if inst else inst_id
-            label = {"name": name, "instrument_id": inst_id, "member": m.label}
+            label = {"name": name, "instrument_id": inst_id, "member": m.label, "folio": inst.folio if inst else ""}
             if inst is None or inst.asset_type == AssetType.OTHER:
                 not_analysed.append({**label, "reason": "NOT_EQUITY"})
                 continue
@@ -164,6 +166,8 @@ def build_payload(
                 needs.append({**label, "reason": "PRICE_MISSING"})
                 continue
             kind = _kind(inst)
+            if kind != "STOCK" and "regular" in name.lower() and "direct" not in name.lower():
+                notices.append({**label, "reason": "REGULAR_PLAN"})
             pos = {
                 "kind": kind,
                 "venue": venue_of.get(inst_id, OTHER_BROKER),
@@ -208,4 +212,4 @@ def build_payload(
     }
     counts["positions"] = len(raw_positions)
     counts["lots"] = sum(len(p["lots"]) for _, p, _ in raw_positions)
-    return BuildResult(payload, names, needs, not_analysed, counts)
+    return BuildResult(payload, names, needs, not_analysed, notices, counts)

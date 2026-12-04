@@ -15,10 +15,12 @@ from tax_harvester.prices import parse_amfi_nav
 class ParserTest(unittest.TestCase):
     def test_cas_sample(self):
         r = load_file(EXAMPLES / "self_cas_sample.json", "ABCDE1234F")
-        self.assertEqual(r.instruments["INF879O01027"].asset_type, AssetType.EQUITY_MF)
-        self.assertEqual(r.instruments["INF179KB1HP9"].asset_type, AssetType.OTHER)
-        self.assertEqual(r.prices["INF879O01027"], 92.0)
-        sips = [t for t in r.transactions if t.instrument_id == "INF879O01027"]
+        ppfas = "INF879O01027@12345678/90"
+        self.assertEqual(r.instruments[ppfas].asset_type, AssetType.EQUITY_MF)
+        self.assertEqual(r.instruments[ppfas].folio, "12345678/90")
+        self.assertTrue(any(k.startswith("INF179KB1HP9@") and v.asset_type == AssetType.OTHER for k, v in r.instruments.items()))
+        self.assertEqual(r.prices[ppfas], 92.0)
+        sips = [t for t in r.transactions if t.instrument_id == ppfas]
         self.assertEqual(len(sips), 24)  # stamp-duty rows dropped
 
     def test_cas_reversal_cancels_purchase(self):
@@ -44,6 +46,26 @@ class ParserTest(unittest.TestCase):
         }
         r = parse_cas(data, "ABCDE1234F")
         self.assertEqual([(t.side, t.units) for t in r.transactions], [(Side.BUY, 5), (Side.SELL, 2)])
+
+    def test_same_scheme_in_two_folios_is_two_positions(self):
+        def folio(no, units, nav):
+            return {
+                "folio": no,
+                "PAN": "ABCDE1234F",
+                "schemes": [{"scheme": "quant Small Cap Fund - Direct Plan - Growth", "isin": "INF966L01689", "type": "EQUITY",
+                             "valuation": {"nav": 250},
+                             "transactions": [{"date": "2023-11-06", "units": units, "nav": nav, "amount": units * nav, "type": "PURCHASE"}]}],
+            }
+        r = parse_cas({"folios": [folio("51021564512 / 0", 100, 150), folio("51043185796 / 0", 5, 160)]}, "ABCDE1234F")
+        ids = sorted(r.instruments)
+        self.assertEqual(ids, ["INF966L01689@51021564512 / 0", "INF966L01689@51043185796 / 0"])
+        self.assertEqual({t.instrument_id for t in r.transactions}, set(ids))
+
+    def test_unclaimed_redemption_plans_are_excluded(self):
+        data = {"folios": [{"folio": "9101", "PAN": "ABCDE1234F", "schemes": [
+            {"scheme": "Axis Unclaimed Redemption - Plan Above 3 Years", "isin": "INF846K01Z00", "type": "EQUITY", "transactions": []}]}]}
+        r = parse_cas(data, "ABCDE1234F")
+        self.assertEqual(next(iter(r.instruments.values())).asset_type, AssetType.OTHER)
 
     def test_pan_mismatch_warning(self):
         r = load_file(EXAMPLES / "self_cas_sample.json", "PQRSX6789K")

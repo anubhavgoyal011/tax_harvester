@@ -75,6 +75,8 @@ def _scheme_id(scheme: dict[str, Any]) -> str:
 
 
 def _asset_type(scheme: dict[str, Any]) -> AssetType:
+    if "UNCLAIMED" in str(scheme.get("scheme", "")).upper():
+        return AssetType.OTHER  # unclaimed-redemption plans park money in debt/overnight funds
     return AssetType.EQUITY_MF if str(scheme.get("type", "")).upper() == "EQUITY" else AssetType.OTHER
 
 
@@ -89,16 +91,23 @@ def parse_cas(data: dict[str, Any], pan: str, source: str = "cas") -> ParseResul
                     f"{source}: folio {folio.get('folio')} belongs to PAN {folio_pan[:3]}..., "
                     "not this member. Check which member this file is attached to."
                 )
+        folio_no = str(folio.get("folio") or "").strip()
         for scheme in folio.get("schemes", []):
-            inst_id = _scheme_id(scheme)
-            name = str(scheme.get("scheme", inst_id)).strip()
+            # FIFO applies per folio (and redemptions are placed per folio), so each
+            # scheme-in-folio is its own instrument.
+            scheme_id = _scheme_id(scheme)
+            inst_id = f"{scheme_id}@{folio_no}" if folio_no else scheme_id
+            name = str(scheme.get("scheme", scheme_id)).strip()
             asset = _asset_type(scheme)
             if asset == AssetType.OTHER:
                 result.warnings.append(
                     f"{source}: '{name}' is type {scheme.get('type')!r}; excluded. Override with "
                     "asset_type='equity_mf' in [[instruments]] if it is equity-oriented."
                 )
-            result.instruments.setdefault(inst_id, Instrument.with_defaults(inst_id, name, asset))
+            if inst_id not in result.instruments:
+                inst = Instrument.with_defaults(inst_id, name, asset)
+                inst.folio = folio_no
+                result.instruments[inst_id] = inst
             valuation = scheme.get("valuation") or {}
             nav = parse_number(valuation.get("nav"))
             if nav:

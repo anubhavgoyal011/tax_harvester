@@ -139,6 +139,7 @@ summary { cursor: pointer; color: var(--accent); }
 .action .by { margin-left: auto; font-weight: 600; }
 .action .by.urgent { color: var(--red); }
 .action.done { opacity: .6; }
+.folio { font-family: ui-monospace, Menlo, monospace; font-size: .85rem; color: var(--amber); margin: 4px 0; }
 .action.wait { border-left: 4px solid var(--amber); }
 .downloads { margin-top: 20px; }
 

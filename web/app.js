@@ -744,12 +744,21 @@ function check() {
           el("ul", { class: "attention" }, others.map((n) => el("li", {}, el("strong", {}, n.name), ` (${n.member}): `, REASONS[n.reason] || n.reason)))
         )
       : null,
+    (b.notices || []).length
+      ? el(
+          "div",
+          { class: "card" },
+          el("h3", {}, `ⓘ Regular plans (${b.notices.length})`),
+          el("p", { class: "muted small" }, "These pay a distributor commission every year. Consider switching to the Direct plan; a switch is a sale, so plan it within your ₹1.25L tax-free limit."),
+          el("ul", {}, b.notices.map((n) => el("li", {}, `${n.name}${n.folio ? ` (folio ${n.folio})` : ""} — ${n.member}`)))
+        )
+      : null,
     b.not_analysed.length
       ? el(
           "details",
           {},
           el("summary", {}, `Not analysed (${b.not_analysed.length}): outside this tool`),
-          el("ul", {}, b.not_analysed.map((n) => el("li", {}, `${n.name} (${n.member})`)))
+          el("ul", {}, b.not_analysed.map((n) => el("li", {}, `${n.name}${n.folio ? ` (folio ${n.folio})` : ""} — ${n.member}`)))
         )
       : null,
     navRow(() => go("upload"), runTeaser, "See my result →", s.positions === 0)
@@ -833,6 +842,11 @@ function result() {
 }
 
 // ---------- plan ----------
+const nameOf = (pid) => (state.build.names[pid] || {}).name || pid;
+const folioOf = (pid) => (state.build.names[pid] || {}).folio || "";
+// Name plus folio: mutual fund redemptions are placed per folio.
+const fullName = (pid) => (folioOf(pid) ? `${nameOf(pid)} (folio ${folioOf(pid)})` : nameOf(pid));
+
 function actionLabel(a) {
   return a.venue === "MF_FOLIO" || a.venue === "ZERODHA_COIN" ? "REDEEM" : "SELL";
 }
@@ -902,7 +916,7 @@ function plan() {
           { class: "group" },
           el("h3", {}, `WAIT, THEN DO (${waits.length})`),
           waits.map((w) => {
-            const name = (state.build.names[w.pid] || {}).name || w.pid;
+            const name = fullName(w.pid);
             const first = w.list[0];
             const benefit = w.list.reduce((s, x) => s + x.benefit_paise, 0);
             return el("div", { class: "card action wait" }, el("p", {}, `⏳ ${name} · ${w.list.length} lot${w.list.length > 1 ? "s" : ""}`), el("p", { class: "muted" }, `Wait till ${niceDate(first.date)}, then sell. Becomes long-term / exit-fee free; worth about ${rupees(benefit)}.`));
@@ -915,7 +929,7 @@ function plan() {
           "details",
           { class: "card" },
           el("summary", {}, `🛡 Traps avoided (${traps.reduce((s, t) => s + t.lots, 0)} lots, ${rupees(traps.reduce((s, t) => s + t.exit_load_paise, 0))} exit fees)`),
-          el("ul", {}, traps.map((tr) => el("li", {}, `${(state.build.names[tr.position_id] || {}).name || tr.position_id}: ${tr.lots} lots where the exit fee is bigger than the tax saved`)))
+          el("ul", {}, traps.map((tr) => el("li", {}, `${fullName(tr.position_id)}: ${tr.lots} lots where the exit fee is bigger than the tax saved`)))
         )
       : null,
     locked.length
@@ -923,7 +937,7 @@ function plan() {
           "details",
           { class: "card" },
           el("summary", {}, `🔒 Locked ELSS units (${locked.length} lots)`),
-          el("ul", {}, locked.map((l) => el("li", {}, `${(state.build.names[l.position_id] || {}).name || l.position_id}: locked till ${niceDate(l.date)}`)))
+          el("ul", {}, locked.map((l) => el("li", {}, `${fullName(l.position_id)}: locked till ${niceDate(l.date)}`)))
         )
       : null,
     el(
@@ -964,7 +978,8 @@ function group(title, actions) {
 }
 
 function actionCard(a) {
-  const name = (state.build.names[a.position_id] || {}).name || a.position_id;
+  const name = nameOf(a.position_id);
+  const folio = folioOf(a.position_id);
   const who = state.build.slots.length > 1 ? ` · ${state.build.slots[a.slot - 1]}` : "";
   const isLoss = a.kind === "BOOK_LOSS";
   const realized = a.realized.st_paise + a.realized.lt_paise;
@@ -991,6 +1006,7 @@ function actionCard(a) {
       button("📋", () => { navigator.clipboard && navigator.clipboard.writeText(a.units); toast("Units copied"); }, "icon-btn", { "aria-label": "Copy units" }),
       el("span", { class: a.sell_by < RULES.sellBy ? "by urgent" : "by" }, `by ${niceDate(a.sell_by)}`)
     ),
+    folio ? el("p", { class: "folio" }, `Folio ${folio} — redeem from this folio only`) : null,
     el("p", {}, why, el("span", { class: "muted small" }, who)),
     el("p", { class: "muted small" }, rebuy),
     button("▸ Why this?", () => openDrawer(a, name), "link")
@@ -1017,6 +1033,7 @@ function openDrawer(a, name) {
   d.replaceChildren(
     el("button", { type: "button", class: "icon-btn close", "aria-label": "Close", onclick: () => d.close() }, "×"),
     el("h3", {}, `Why ${actionLabel(a).toLowerCase()} ${a.units} of ${name}?`),
+    folioOf(a.position_id) ? el("p", { class: "folio" }, `Folio ${folioOf(a.position_id)}. FIFO runs within this folio only.`) : null,
     el(
       "p",
       {},
@@ -1050,13 +1067,14 @@ const csvCell = (v) => {
 const csv = (rows) => rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 
 function downloadChecklist() {
-  const rows = [["Person", "Where", "Action", "Name", "Units", "Sell by", "Rebuy", "Net benefit (₹)", "Done"]];
+  const rows = [["Person", "Where", "Action", "Name", "Folio", "Units", "Sell by", "Rebuy", "Net benefit after costs (₹)", "Done"]];
   for (const a of allActions()) {
     rows.push([
       state.build.slots[a.slot - 1],
       VENUES[a.venue][0],
       actionLabel(a),
-      (state.build.names[a.position_id] || {}).name,
+      nameOf(a.position_id),
+      folioOf(a.position_id),
       a.units,
       a.sell_by,
       a.rebuy_on,
@@ -1068,14 +1086,14 @@ function downloadChecklist() {
 }
 
 function downloadLog() {
-  const rows = [["Person", "Name", "Instrument", "Original buy date", "Units", "Original cost/unit", "New cost/unit (rebuy at about)", "Rebuy on"]];
+  const rows = [["Person", "Name", "Folio", "Instrument", "Original buy date", "Units", "Original cost/unit", "New cost/unit (rebuy at about)", "Rebuy on"]];
   for (const a of allActions()) {
     const pan = state.build.payload.pans.find((p) => p.slot === a.slot);
     const pos = pan.positions.find((p) => p.id === a.position_id);
     const n = state.build.names[a.position_id] || {};
     for (const l of a.lots) {
       const lot = pos.lots[l.lot];
-      rows.push([state.build.slots[a.slot - 1], n.name, n.instrument_id, lot.buy_date, l.units, lot.unit_cost, pos.price, a.rebuy_on]);
+      rows.push([state.build.slots[a.slot - 1], n.name, n.folio || "", (n.instrument_id || "").split("@")[0], lot.buy_date, l.units, lot.unit_cost, pos.price, a.rebuy_on]);
     }
   }
   download("taxharvest-harvest-log.csv", csv(rows), "text/csv");
@@ -1105,13 +1123,13 @@ function downloadIcs() {
     );
   };
   for (const a of allActions()) {
-    const name = (state.build.names[a.position_id] || {}).name;
+    const name = fullName(a.position_id);
     event(a.sell_by, `Last day: ${actionLabel(a)} ${a.units} of ${name}`, `TaxHarvest plan. Net benefit about ${rupees(a.net_benefit_paise)}.`);
     event(a.rebuy_on, `Buy back ${a.units} of ${name}`, "Rebuy after the sale settles. Stocks: next trading day, never the same day.");
   }
   for (const p of state.plan.pans) {
     for (const s of p.lot_states.filter((x) => x.state === "WAIT_TILL")) {
-      event(s.date, `Now sell: ${(state.build.names[s.position_id] || {}).name}`, "This lot is now long-term and exit-fee free. Re-run TaxHarvest first.");
+      event(s.date, `Now sell: ${fullName(s.position_id)}`, "This lot is now long-term and exit-fee free. Re-run TaxHarvest first.");
     }
   }
   lines.push("END:VCALENDAR");

@@ -60,6 +60,13 @@ class PayloadTest(unittest.TestCase):
                 self.assertEqual(dates, sorted(dates))
                 self.assertIn(pos["venue"], ("ZERODHA_KITE", "ZERODHA_COIN", "MF_FOLIO", "OTHER_BROKER"))
 
+    def test_folio_stays_local(self):
+        res = self.build()
+        folios = {v["folio"] for v in res.names.values() if v["folio"]}
+        self.assertIn("12345678/90", folios)
+        for f in folios:
+            self.assertNotIn(f, str(res.payload))
+
     def test_realized_gains_this_fy(self):
         res = self.build()
         # Infosys: bought Jan-2026, sold Aug-2026 (short-term) 200 x (1900 - 1500) = 80,000.
