@@ -15,6 +15,9 @@ const API = (
   (document.querySelector('meta[name="th-api"]') || {}).content ||
   ""
 ).replace(/\/$/, "");
+const API_BASE = API || location.origin;
+const API_ORIGIN = new URL(API_BASE).origin;
+const SESSION_KEY = "th_session";
 const MAX_PEOPLE = 3;
 const LABELS = ["Self", "Spouse", "HUF", "Parent", "Other"];
 const STEPS = [
@@ -60,7 +63,26 @@ const state = {
   busy: "",
   error: "",
   engine: "loading", // loading | ready | failed
+  session: loadSession(), // {token, email, expires_at} from Google sign-in
+  me: null, // {email, season, subscription}
 };
+
+function loadSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (s && s.token && new Date(s.expires_at) > new Date()) return s;
+  } catch (e) {
+    /* ignore */
+  }
+  localStorage.removeItem(SESSION_KEY);
+  return null;
+}
+
+function saveSession(s) {
+  state.session = s;
+  if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+  else localStorage.removeItem(SESSION_KEY);
+}
 
 // ---------- tiny DOM helpers ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -133,29 +155,34 @@ function ask(type, data, transfer = []) {
 }
 
 // ---------- API ----------
-async function api(path, body, headers = {}) {
-  const json = JSON.stringify(body);
+async function api(path, body, { method = "POST" } = {}) {
+  const json = body === undefined ? undefined : JSON.stringify(body);
+  const headers = { "X-Requested-With": "th-app" };
+  if (json !== undefined) headers["Content-Type"] = "application/json";
+  if (state.session) headers.Authorization = `Bearer ${state.session.token}`;
   let resp;
   try {
-    resp = await fetch(`${API}${path}`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-Requested-With": "th-app", ...headers },
-      body: json,
-    });
+    resp = await fetch(`${API}${path}`, { method, credentials: "omit", headers, body: json });
   } catch (e) {
     throw new Error("Can't reach the TaxHarvest server. Check your connection and try again.");
   }
-  state.sentBytes += json.length;
+  if (json) state.sentBytes += json.length;
   const data = await resp.json().catch(() => ({}));
-  if (resp.ok) return data;
+  if (resp.ok) return { ...data, _status: resp.status };
   const code = data.code || `HTTP_${resp.status}`;
+  if (code === "SIGN_IN_REQUIRED") {
+    saveSession(null);
+    state.me = null;
+  }
   const messages = {
     RULES_VERSION_MISMATCH: "We've updated the tax rules. Reload the page; your files stay on your device.",
     SEASON_ENDED: "FY 2026–27 has ended. Plans for the next year open in January.",
     RATE_LIMITED: "Too many tries in a short time. Wait a few minutes and try again.",
     ENGINE_TIMEOUT: "Your portfolio took too long to plan. Try again, or remove some files.",
     INVALID_PAYLOAD: "Some data in your files couldn't be used. Check the 'Needs attention' list.",
+    SIGN_IN_REQUIRED: "Your sign-in has expired. Please sign in again.",
+    BAD_CODE: "That access code isn't valid.",
+    AUTH_NOT_CONFIGURED: "Google sign-in isn't set up on the server yet.",
   };
   const err = new Error(messages[code] || data.title || `Server error (${resp.status}).`);
   err.code = code;
@@ -378,24 +405,119 @@ async function runTeaser() {
   }
 }
 
-async function unlock() {
-  // Phase 3 replaces this with email-code login + Razorpay checkout.
-  let token = sessionStorage.getItem("th_dev_token");
-  if (!token) {
-    token = window.prompt("Payments arrive in the next phase. Enter the developer access code to unlock:") || "";
-    if (!token) return;
-    sessionStorage.setItem("th_dev_token", token);
-  }
-  setBusy("Building your exact plan…");
+function randomId() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  let str = "";
+  for (const x of b) str += String.fromCharCode(x);
+  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// Sign in with Google. The popup runs the OAuth flow on the API origin; we poll
+// /v1/auth/claim with a one-time id (Google's pages can cut the popup off from
+// window.opener, so we don't rely on postMessage).
+async function signIn() {
+  if (apiAuth === false) throw new Error("Google sign-in isn't set up on the server yet.");
+  const handoff = randomId();
+  const url = `${API_BASE}/v1/auth/google/start?origin=${encodeURIComponent(location.origin)}&handoff=${handoff}`;
+  const popup = window.open(url, "th-signin", "width=480,height=640");
+  if (!popup) throw new Error("Your browser blocked the sign-in window. Allow pop-ups for this site and try again.");
+  const wait = $("#signin-wait");
+  let cancelled = false;
+  $("#signin-cancel").onclick = () => { cancelled = true; };
+  let nudge = null;
+  const onMessage = (ev) => {
+    if (ev.origin === API_ORIGIN && ev.data && (ev.data.type === "th-auth-ready" || ev.data.type === "th-auth-error")) nudge = ev.data;
+  };
+  window.addEventListener("message", onMessage);
+  wait.showModal();
   try {
+    const deadline = Date.now() + 5 * 60 * 1000;
+    while (!cancelled && Date.now() < deadline) {
+      if (nudge && nudge.type === "th-auth-error") throw new Error(nudge.message || "Sign-in failed.");
+      const res = await api("/v1/auth/claim", { handoff });
+      if (res.status === "ok") {
+        saveSession({ token: res.token, email: res.email, expires_at: res.expires_at });
+        state.me = { email: res.email, season: res.season, subscription: res.subscription };
+        toast(`Signed in as ${res.email}`);
+        return true;
+      }
+      await new Promise((r) => setTimeout(r, nudge ? 200 : 1500));
+    }
+    throw new Error(cancelled ? "Sign-in cancelled." : "Sign-in timed out. Please try again.");
+  } finally {
+    window.removeEventListener("message", onMessage);
+    wait.close();
+    try { popup.close(); } catch (e) { /* cut off by COOP */ }
+  }
+}
+
+async function signInClicked() {
+  try {
+    await signIn();
+    render();
+  } catch (e) {
+    fail(e);
+  }
+}
+
+async function signOut() {
+  try { await api("/v1/auth/logout", {}); } catch (e) { /* ignore */ }
+  saveSession(null);
+  state.me = null;
+  if (state.step === "plan") { state.plan = null; state.step = "result"; }
+  render();
+}
+
+async function refreshMe() {
+  if (!state.session) return null;
+  try {
+    state.me = await api("/v1/me", undefined, { method: "GET" });
+  } catch (e) {
+    state.me = null;
+  }
+  render();
+  return state.me;
+}
+
+const passActive = () => !!(state.me && state.me.subscription && state.me.subscription.status === "active");
+
+function askAccessCode() {
+  // Payments arrive next; until then a shared access code activates the season pass.
+  return new Promise((resolve) => {
+    const d = $("#code-dialog");
+    const input = $("#code-input");
+    const err = $("#code-error");
+    input.value = "";
+    err.textContent = "";
+    $("#code-ok").onclick = async (e) => {
+      e.preventDefault();
+      try {
+        state.me = await api("/v1/subscriptions/redeem", { code: input.value.trim() });
+        d.close();
+        resolve(true);
+      } catch (ex) {
+        err.textContent = ex.message;
+      }
+    };
+    $("#code-cancel").onclick = () => { d.close(); resolve(false); };
+    d.showModal();
+    input.focus();
+  });
+}
+
+async function unlock() {
+  try {
+    if (!state.session) await signIn();
+    if (!state.me) await refreshMe();
+    if (!passActive() && !(await askAccessCode())) return;
+    setBusy("Building your exact plan…");
     const body = JSON.parse(JSON.stringify(state.build.payload));
     for (const p of body.pans) p.pan_hash = await sha256b64url(`taxharvest:${state.build.pans[p.slot - 1]}`);
-    state.plan = await api("/v1/plans/full", body, { "X-Dev-Entitlement": token });
+    state.plan = await api("/v1/plans/full", body);
     state.done = new Set();
     setBusy("");
     go("plan");
   } catch (e) {
-    if (e.code === "ENTITLEMENT_REQUIRED") sessionStorage.removeItem("th_dev_token");
     fail(e);
   }
 }
@@ -835,7 +957,7 @@ function result() {
       ),
       el("p", { class: "visually-hidden" }, `${placeholders.length} more steps are available after unlocking.`)
     ),
-    button(`Unlock exact plan – ₹999 + GST`, unlock, "primary wide"),
+    button(passActive() ? "See my exact plan" : state.session ? "Unlock exact plan – ₹999 + GST" : "Sign in with Google to unlock – ₹999 + GST", unlock, "primary wide"),
     el("p", { class: "muted center" }, "Exact units · sell-by and rebuy dates · calendar reminders · re-run free until 31 Mar"),
     navRow(() => go("check"), null)
   );
@@ -1137,6 +1259,18 @@ function downloadIcs() {
 }
 
 // ---------- chrome ----------
+function account() {
+  if (!state.session) return button("Sign in with Google", signInClicked, "ghost small");
+  const sub = state.me && state.me.subscription;
+  const pass = passActive() ? `Season pass till ${niceDate(sub.expires_at.slice(0, 10))}` : "No season pass";
+  return el(
+    "details",
+    { class: "account" },
+    el("summary", {}, state.session.email),
+    el("div", { class: "account-menu" }, el("p", { class: "muted small" }, pass), button("Sign out", signOut, "ghost small"))
+  );
+}
+
 function header() {
   return el(
     "header",
@@ -1147,7 +1281,8 @@ function header() {
       "button",
       { type: "button", class: "privacy link", onclick: () => $("#privacy").showModal() },
       `🔒 Files stay on this device · ${state.sentBytes ? `${Math.ceil(state.sentBytes / 1024)} KB anonymous numbers sent` : "0 B sent"}`
-    )
+    ),
+    account()
   );
 }
 
@@ -1181,15 +1316,17 @@ function render() {
 
 // ---------- boot ----------
 let apiAwake = false;
+let apiAuth = null; // does the server have Google sign-in configured?
 function wakeApi() {
   // Free hosting sleeps when idle; ping early so it's warm by the time we need it.
-  fetch(`${API}/v1/healthz`, { credentials: "same-origin" })
-    .then((r) => { apiAwake = r.ok; })
+  fetch(`${API}/v1/healthz`, { credentials: "omit" })
+    .then((r) => r.json().then((j) => { apiAwake = r.ok; apiAuth = !!j.auth; }))
     .catch(() => {});
 }
 
 render();
 wakeApi();
+refreshMe();
 ask("init")
   .then(() => { state.engine = "ready"; render(); })
   .catch((e) => { state.engine = "failed"; state.error = `File reader failed to load: ${e.message}`; render(); });

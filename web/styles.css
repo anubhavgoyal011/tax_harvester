@@ -159,3 +159,10 @@ dialog::backdrop { background: rgba(17, 24, 39, .4); }
   .big-number { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* account */
+.account { position: relative; }
+.account summary { list-style: none; color: var(--ink); font-size: .9rem; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.account-menu { position: absolute; right: 0; top: 34px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 220px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 10; }
+#code-input { width: 100%; font: inherit; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+.err { color: var(--red); min-height: 1.2em; }

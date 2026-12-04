@@ -25,6 +25,26 @@
     <form method="dialog"><button class="primary" type="submit">Got it</button></form>
   </dialog>
 
+  <dialog id="signin-wait" class="modal" aria-labelledby="signin-title">
+    <h3 id="signin-title">Finish signing in</h3>
+    <p>Choose your Google account in the window that opened. We only receive your email address.</p>
+    <p class="muted small">Window didn't open? Allow pop-ups for this site and try again.</p>
+    <button id="signin-cancel" class="ghost" type="button">Cancel</button>
+  </dialog>
+
+  <dialog id="code-dialog" class="modal" aria-labelledby="code-title">
+    <h3 id="code-title">Activate your season pass</h3>
+    <p>Payments are coming soon. For now, enter an access code to unlock plans until 31 March for your account.</p>
+    <form method="dialog">
+      <input id="code-input" type="text" autocomplete="off" spellcheck="false" placeholder="Access code" aria-label="Access code" />
+      <p id="code-error" class="err" role="alert"></p>
+      <div class="nav-row">
+        <button id="code-cancel" class="ghost" type="button">Cancel</button>
+        <button id="code-ok" class="primary" type="submit">Activate</button>
+      </div>
+    </form>
+  </dialog>
+
   <noscript>TaxHarvest needs JavaScript to read your files on your device.</noscript>
   <script src="app.js"></script>
 </body>
