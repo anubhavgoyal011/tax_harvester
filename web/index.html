@@ -32,6 +32,26 @@
     <button id="signin-cancel" class="ghost" type="button">Cancel</button>
   </dialog>
 
+  <dialog id="pay-dialog" class="modal" aria-labelledby="pay-title">
+    <h3 id="pay-title">Unlock your exact plan</h3>
+    <p>Season pass for FY 2026–27: exact units, sell-by and rebuy dates, reminders, and free re-runs until 31 March, for everyone in your household.</p>
+    <p class="price-line" id="pay-breakup"></p>
+    <p id="pay-unavailable" class="muted small" hidden>Payments aren't switched on yet. Use an access code for now.</p>
+    <div class="nav-row">
+      <button id="pay-cancel" class="ghost" type="button">Cancel</button>
+      <button id="pay-go" class="primary" type="button">Pay</button>
+    </div>
+    <p class="center"><button id="pay-code" class="link" type="button">Have an access code?</button></p>
+    <p class="muted small">Secure payment by Razorpay (UPI, cards, netbanking). Card details never touch our servers.</p>
+  </dialog>
+
+  <dialog id="pay-wait" class="modal" aria-labelledby="pay-wait-title">
+    <h3 id="pay-wait-title">Complete your payment</h3>
+    <p>Finish paying in the window that opened. This page updates by itself once the payment is confirmed.</p>
+    <p class="muted small">Window didn't open? Allow pop-ups for this site and try again.</p>
+    <button id="pay-wait-cancel" class="ghost" type="button">I'll do it later</button>
+  </dialog>
+
   <dialog id="code-dialog" class="modal" aria-labelledby="code-title">
     <h3 id="code-title">Activate your season pass</h3>
     <p>Payments are coming soon. For now, enter an access code to unlock plans until 31 March for your account.</p>

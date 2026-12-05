@@ -505,11 +505,68 @@ function askAccessCode() {
   });
 }
 
+const paise2 = (p) => `₹${(p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Choose how to activate the season pass: pay with Razorpay, or an access code.
+function askHowToUnlock() {
+  return new Promise((resolve) => {
+    const d = $("#pay-dialog");
+    const price = (state.me && state.me.price) || { base_paise: 99900, gst_paise: 17982, total_paise: 117882, payments: false };
+    $("#pay-breakup").textContent = `${paise2(price.base_paise)} + ${paise2(price.gst_paise)} GST = ${paise2(price.total_paise)}`;
+    const payBtn = $("#pay-go");
+    payBtn.textContent = `Pay ${paise2(price.total_paise)}`;
+    payBtn.disabled = !price.payments;
+    $("#pay-unavailable").hidden = !!price.payments;
+    payBtn.onclick = () => { d.close(); resolve("pay"); };
+    $("#pay-code").onclick = () => { d.close(); resolve("code"); };
+    $("#pay-cancel").onclick = () => { d.close(); resolve(null); };
+    d.showModal();
+  });
+}
+
+// Razorpay runs in a popup on the API origin (never on this page). We poll /v1/me
+// until the server has recorded the payment (verify call or webhook).
+async function pay() {
+  const order = await api("/v1/checkout/orders", {});
+  const popup = window.open(`${order.checkout_url}?origin=${encodeURIComponent(location.origin)}`, "th-pay", "width=520,height=720");
+  if (!popup) throw new Error("Your browser blocked the payment window. Allow pop-ups for this site and try again.");
+  const wait = $("#pay-wait");
+  let cancelled = false;
+  let nudged = false;
+  $("#pay-wait-cancel").onclick = () => { cancelled = true; };
+  const onMessage = (ev) => { if (ev.origin === API_ORIGIN && ev.data && ev.data.type === "th-paid") nudged = true; };
+  window.addEventListener("message", onMessage);
+  wait.showModal();
+  try {
+    const deadline = Date.now() + 15 * 60 * 1000;
+    while (!cancelled && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, nudged ? 500 : 2500));
+      state.me = await api("/v1/me", undefined, { method: "GET" });
+      if (passActive()) {
+        toast("Payment received. Your season pass is active.");
+        return true;
+      }
+    }
+    return false;
+  } finally {
+    window.removeEventListener("message", onMessage);
+    wait.close();
+  }
+}
+
 async function unlock() {
   try {
     if (!state.session) await signIn();
     if (!state.me) await refreshMe();
-    if (!passActive() && !(await askAccessCode())) return;
+    if (!passActive()) {
+      const how = await askHowToUnlock();
+      if (!how) return;
+      const ok = how === "pay" ? await pay() : await askAccessCode();
+      if (!ok) {
+        render();
+        return;
+      }
+    }
     setBusy("Building your exact plan…");
     const body = JSON.parse(JSON.stringify(state.build.payload));
     for (const p of body.pans) p.pan_hash = await sha256b64url(`taxharvest:${state.build.pans[p.slot - 1]}`);
